@@ -298,6 +298,9 @@ const SHEET_ID  = "1J6YKWNtJCUzyY_hhpHkdp96JEgDg-PGw4F-dqUab1C4";
 const GAPI_KEY  = "AIzaSyDFyD63YrWNWSX2gjZWdVD5Bq8uoazXzbE";
 // Aba com o export do Meta Ads (planilha "Base dash - Tese única")
 const SHEET_SEG = "Base seguidores";
+// Imposto sobre o investimento: o valor gasto da planilha é DIVIDIDO por este número.
+// 0.875 → acrescenta o imposto (ex.: R$ 100 gastos viram R$ 114,29). Use 1 para desligar.
+const IMPOSTO_DIVISOR = 0.875;
 
 
 // Chart colors — dark mode
@@ -453,7 +456,9 @@ async function loadData(force=false){
       const _rawSpend =parseFloat(_spendRawCol.replace(",","."))||0;
       // CA03/CA04 sempre USD independente do sufixo; (MXN) no nome da conta OU coluna MXN → divide; resto → sem conversão
       const _isKnownUSD=/^CA0[34]\b/.test(_acc)||_acc.startsWith("CONTA G");
-      const spendUSD  =(!_isKnownUSD&&(_acc.includes("(MXN)")||_spendColIsMXN))?_rawSpend/18:_rawSpend;
+      const _spendBase=(!_isKnownUSD&&(_acc.includes("(MXN)")||_spendColIsMXN))?_rawSpend/18:_rawSpend;
+      // Imposto: valor gasto do Meta ÷ IMPOSTO_DIVISOR (ex.: 0,875)
+      const spendUSD  =_spendBase/IMPOSTO_DIVISOR;
       const clicksV   =piS(r["Cliques no link"]);
       const impressV  =piS(r["Impressões"]);
       const video3sV  =piS(r["Reproduções do vídeo por no mínimo 3 segundos"]);
