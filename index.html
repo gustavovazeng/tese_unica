@@ -233,15 +233,15 @@ const FUNIS = {
     key:"icon", label:"icon_dez26", status:"ativo",
     // Planilha "Base dash - icon_dez26".
     sheetId:"1Hz62-VultywMcOOOMs8d6EWqYO2TSauWQh8p3dB2hRo",
-    // Metas do icon_dez26: ainda não definidas. val:null = "sem meta" (sem
-    // farol verde/amarelo/vermelho). É só preencher quando houver meta.
-    metaCpl:null, // Custo por lead de tráfego, em R$ — menor é melhor
+    // Metas do icon_dez26 (Gustavo, 07/12): CPL R$ 11, quente 60%, frio 40%.
+    // As demais seguem val:null = "sem meta" (sem farol). É só preencher.
+    metaCpl:11.00, // Custo por lead de tráfego, em R$ — menor é melhor
     metasResumo:{
       cpc:      {val:null, higher:false},
       ctr:      {val:null, higher:true},
       cpm:      {val:null, higher:false},
-      quente:   {val:null, higher:true},
-      frio:     {val:null, higher:false},
+      quente:   {val:60, higher:true},   // % de leads quentes
+      frio:     {val:40, higher:false},  // % de leads frios (menor é melhor)
       quenteMorno:{val:null, higher:true},
       faixaA:   {val:null, higher:true},
       faixaB:   {val:null, higher:true},
@@ -257,13 +257,47 @@ const FUNIS = {
     lembreteMetas:null,
     aula01Metas:null,
     grupoVipMetas:null,
-    // Planejamento de investimento: ainda não definido. Cada item é
-    // {date:"AAAA-MM-DD", investimento:<R$ com imposto>, leads:<n>}.
-    planoDiario:[],
-    planoAquecimento:[],
-    planoAquecimentoTotal:0,
-    planoLembrete:[],
-    planoAulas:[],
+    // Planejamento de verba do icon_dez26 (Gustavo, 07/12):
+    // R$ 15.000,00 COM imposto (gerenciador ÷ 0,8785) → 93% captação
+    // (R$ 13.950), 3% aquecimento (R$ 450), 2% lembrete (R$ 300), 2% aula (R$ 300).
+    // Captação: 07/12 começa com R$ 700 no GERENCIADOR (= R$ 796,81 com
+    // imposto) e cresce 18,88% ao dia (abaixo do teto de 20%); 15/12 é metade
+    // do dia 14, porque a captação pausa por volta das 12h.
+    // Leads planejados = investimento ÷ CPL meta (R$ 11), arredondado.
+    // Aquecimento e Lembrete: 09/12 a 15/12, verba dividida por igual. Aula: 15/12.
+    planoDiario:[
+      {date:"2026-12-07", investimento:796.81, leads:72},
+      {date:"2026-12-08", investimento:947.22, leads:86},
+      {date:"2026-12-09", investimento:1126.03, leads:102},
+      {date:"2026-12-10", investimento:1338.58, leads:122},
+      {date:"2026-12-11", investimento:1591.26, leads:145},
+      {date:"2026-12-12", investimento:1891.63, leads:172},
+      {date:"2026-12-13", investimento:2248.70, leads:204},
+      {date:"2026-12-14", investimento:2673.18, leads:243},
+      {date:"2026-12-15", investimento:1336.59, leads:122},
+    ],
+    planoAquecimento:[
+      {date:"2026-12-09", investimento:64.29},
+      {date:"2026-12-10", investimento:64.29},
+      {date:"2026-12-11", investimento:64.29},
+      {date:"2026-12-12", investimento:64.29},
+      {date:"2026-12-13", investimento:64.29},
+      {date:"2026-12-14", investimento:64.29},
+      {date:"2026-12-15", investimento:64.26},
+    ],
+    planoAquecimentoTotal:450,
+    planoLembrete:[
+      {date:"2026-12-09", investimento:42.86},
+      {date:"2026-12-10", investimento:42.86},
+      {date:"2026-12-11", investimento:42.86},
+      {date:"2026-12-12", investimento:42.86},
+      {date:"2026-12-13", investimento:42.86},
+      {date:"2026-12-14", investimento:42.86},
+      {date:"2026-12-15", investimento:42.84},
+    ],
+    planoAulas:[
+      {date:"2026-12-15", investimento:300.00},
+    ],
     planoGrupoVip:[],
     planoCarrinho:[],
   },
@@ -3838,7 +3872,7 @@ function renderResumo(){
         ${dateLbl?`<span style="font-size:11px;color:var(--hint);font-family:'JetBrains Mono',monospace">${dateLbl}</span>`:""}
       </div>
       ${isHoje?investRowHoje(plan):row("Investimento",fUSD(m.spend),plan?`plan.: ${fUSD(plan.investimento)}`:"sem plano p/ este período","")}
-      ${row("Cadastros no AC Tráfego",m.leadsTrafego,plan?`plan.: ${plan.leads.toLocaleString("pt-BR")}`:"sem plano p/ este período","")}
+      ${row("Cadastros no AC Tráfego",m.leadsTrafego,plan?(plan.leads>0?`plan.: ${plan.leads.toLocaleString("pt-BR")}`:"sem meta de leads"):"sem plano p/ este período","")}
       ${row("Custo por cadastro AC Tráfego",c.txt,(META_CPL!=null?`🎯 ${fUSD(META_CPL)}`:"sem meta"),c.emoji)}
       <div style="height:6px"></div>
       ${row("Cadastros no AC Orgânico",m.leadsOrganico,"","")}
@@ -3875,7 +3909,7 @@ ${PESQUISA_ATIVA?`${row("Faixa A",fPctOrDash(m.faixaA),metaP(METAS_RESUMO.faixaA
     return `${label}${dateLbl?`\t${dateLbl}`:""}
 
 Investimento:\t${fUSD(m.spend)}\t${plan?`(plan.: ${fUSD(plan.investimento)})`:"(sem plano p/ este período)"}
-Cadastros no AC Tráfego:\t${m.leadsTrafego}\t${plan?`(plan.: ${plan.leads})`:"(sem plano p/ este período)"}
+Cadastros no AC Tráfego:\t${m.leadsTrafego}\t${plan?(plan.leads>0?`(plan.: ${plan.leads})`:""):"(sem plano p/ este período)"}
 Custo por cadastro AC Tráfego:\t${c.txt}\t${c.emoji} ${META_CPL!=null?`(🎯: ${fUSD(META_CPL)})`:""}
 
 Cadastros no AC Orgânico:\t${m.leadsOrganico}
@@ -5739,7 +5773,7 @@ function renderPlanoReal(){
               <td class="mono">${diaSemana(r.date)}, ${fDate(r.date)}${hojeBadge(r.isToday)}</td>
               <td class="mono" style="text-align:right">${fUSD(r.investimento)}</td>
               <td class="mono" style="text-align:right;color:${investColor}">${r.investReal==null?"—":fUSD(r.investReal)}</td>
-              <td class="mono" style="text-align:right">${r.leads.toLocaleString("pt-BR")}</td>
+              <td class="mono" style="text-align:right">${r.leads>0?r.leads.toLocaleString("pt-BR"):"—"}</td>
               <td class="mono" style="text-align:right;color:${leadsColor}">${r.leadsReal==null?"—":r.leadsReal.toLocaleString("pt-BR")}</td>
             </tr>`;
           }).join("")}
