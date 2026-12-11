@@ -257,43 +257,33 @@ const FUNIS = {
     lembreteMetas:null,
     aula01Metas:null,
     grupoVipMetas:null,
-    // Planejamento de verba do icon_dez26 (Gustavo, 07/12):
-    // R$ 15.000,00 COM imposto (gerenciador ÷ 0,8785) → 93% captação
-    // (R$ 13.950), 3% aquecimento (R$ 450), 2% lembrete (R$ 300), 2% aula (R$ 300).
+    // Planejamento de verba do icon_dez26 (Gustavo; revisado em 10/12):
+    // R$ 15.000,00 COM imposto (gerenciador ÷ 0,8785) → captação R$ 14.400
+    // (93% + os 3% do aquecimento, que não vai mais acontecer), lembrete R$ 300
+    // (2%) e aula R$ 300 (2%).
     // Captação: 07/12 começa com R$ 700 no GERENCIADOR (= R$ 796,81 com
-    // imposto) e cresce 18,88% ao dia (abaixo do teto de 20%); 15/12 é metade
+    // imposto) e cresce 19,69% ao dia (abaixo do teto de 20%); 15/12 é metade
     // do dia 14, porque a captação pausa por volta das 12h.
     // Leads planejados = investimento ÷ CPL meta (R$ 11), arredondado.
-    // Aquecimento e Lembrete: 09/12 a 15/12, verba dividida por igual. Aula: 15/12.
+    // Lembrete: 11/12 a 14/12, R$ 75/dia. Aula: 15/12. Sem aquecimento.
     planoDiario:[
       {date:"2026-12-07", investimento:796.81, leads:72},
-      {date:"2026-12-08", investimento:947.22, leads:86},
-      {date:"2026-12-09", investimento:1126.03, leads:102},
-      {date:"2026-12-10", investimento:1338.58, leads:122},
-      {date:"2026-12-11", investimento:1591.26, leads:145},
-      {date:"2026-12-12", investimento:1891.63, leads:172},
-      {date:"2026-12-13", investimento:2248.70, leads:204},
-      {date:"2026-12-14", investimento:2673.18, leads:243},
-      {date:"2026-12-15", investimento:1336.59, leads:122},
+      {date:"2026-12-08", investimento:953.72, leads:87},
+      {date:"2026-12-09", investimento:1141.52, leads:104},
+      {date:"2026-12-10", investimento:1366.30, leads:124},
+      {date:"2026-12-11", investimento:1635.34, leads:149},
+      {date:"2026-12-12", investimento:1957.36, leads:178},
+      {date:"2026-12-13", investimento:2342.79, leads:213},
+      {date:"2026-12-14", investimento:2804.12, leads:255},
+      {date:"2026-12-15", investimento:1402.04, leads:127},
     ],
-    planoAquecimento:[
-      {date:"2026-12-09", investimento:64.29},
-      {date:"2026-12-10", investimento:64.29},
-      {date:"2026-12-11", investimento:64.29},
-      {date:"2026-12-12", investimento:64.29},
-      {date:"2026-12-13", investimento:64.29},
-      {date:"2026-12-14", investimento:64.29},
-      {date:"2026-12-15", investimento:64.26},
-    ],
-    planoAquecimentoTotal:450,
+    planoAquecimento:[], // sem aquecimento neste lançamento (verba foi para a captação)
+    planoAquecimentoTotal:0,
     planoLembrete:[
-      {date:"2026-12-09", investimento:42.86},
-      {date:"2026-12-10", investimento:42.86},
-      {date:"2026-12-11", investimento:42.86},
-      {date:"2026-12-12", investimento:42.86},
-      {date:"2026-12-13", investimento:42.86},
-      {date:"2026-12-14", investimento:42.86},
-      {date:"2026-12-15", investimento:42.84},
+      {date:"2026-12-11", investimento:75.00},
+      {date:"2026-12-12", investimento:75.00},
+      {date:"2026-12-13", investimento:75.00},
+      {date:"2026-12-14", investimento:75.00},
     ],
     planoAulas:[
       {date:"2026-12-15", investimento:300.00},
