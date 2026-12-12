@@ -338,7 +338,7 @@ const SHEET_AQUECIMENTO_NAME = null; // ainda não existe no icon_dez26 (antes: 
 // traz ainda uma coluna a mais, "Cost per Inline Link Click", que o dashboard
 // ignora de propósito: o CPC é recalculado aqui a partir de gasto ÷ cliques,
 // pra ficar consistente com o de todas as outras abas.
-const SHEET_LEMBRETE_NAME = null; // ainda não existe no icon_dez26 (antes: "Base lembrete")
+const SHEET_LEMBRETE_NAME = "Base lembrete"; // campanha de alcance para cadastrados (mesmas colunas da Base meta)
 // Mídia das Aulas — as 3 aulas vivem na mesma aba, separadas pelo nome da
 // campanha (ver aulaNumberFromCampaign, que lê "aula01"/"aula 1" do nome).
 const SHEET_AULAS_NAME = null; // ainda não existe no icon_dez26 (antes: "Base Aulas")
@@ -3956,7 +3956,7 @@ ${textBlock("Hoje",hoje,fDateBR(today),ch_,planForDate(today),null,true)}`;
       </div>
     </div>
 
-    ${stageResumoSection("🔥 Resumo Aquecimento",`dados carregados: ${S.aquecimentoRows.length} linha(s)`,aquecimentoResumoHtml(),"aquecimento",aquecimentoResumoText())}
+    ${(S.aquecimentoRows.length||(PLANO_AQUECIMENTO||[]).length)?stageResumoSection("🔥 Resumo Aquecimento",`dados carregados: ${S.aquecimentoRows.length} linha(s)`,aquecimentoResumoHtml(),"aquecimento",aquecimentoResumoText()):"" /* icon_dez26 não tem aquecimento */}
     ${stageResumoSection("🔔 Resumo Lembrete",`dados carregados: ${S.lembreteRows.length} linha(s)`,lembreteResumoHtml(),"lembrete",lembreteResumoText())}
     ${stageResumoSection("🎓 Resumo Aulas","3 aulas · identificadas pelo nome da campanha",aulasResumoHtml(),"aulas",aulasResumoText())}
     ${stageResumoSection("🛒 Resumo Carrinho",`mídia: ${carrinhoMetaRows().length} linha(s) · vendas: ${(S.carrinhoVendas||[]).length} (${S.carrinhoVendasTrafego||0} de tráfego · ${S.carrinhoVendasOutras||0} orgânica(s)/outras)`,carrinhoResumoHtml(),"carrinho",carrinhoResumoText())}
@@ -5034,60 +5034,75 @@ Facebook Frequência:\t${freq!=null?freq.toFixed(2).replace(".",","):"—"}\t${b
 Facebook Tx 75%: ${m.tx75!=null?fPct(m.tx75):"—"}\t${bm(m.tx75,metas&&metas.tx75.val,metas&&metas.tx75.higher,v=>String(v).replace(".",",")+"%")}
 Facebook Cptx75%:\t${m.cptx75!=null?fUSD(m.cptx75):"—"}\t${bm(m.cptx75,metas&&metas.cptx75.val,metas&&metas.cptx75.higher,fUSD)}`;
 }
-function lembreteResumoHtml(){
-  const metas=LEMBRETE_METAS;
-  // Meta de verba da etapa — só o Lembrete tem; `metas&&` porque as outras
-  // etapas passam por aqui com metas=null.
-  const metaInv=metas&&metas.investimento||null;
-  const rows=S.lembreteRows;
+function lembreteResumoDados(){
+  const rows=S.lembreteRows||[];
   const m=stageMetrics(rows);
   const alcance=S.manualAlcance.lembrete;
   const freq=alcance>0?m.impressions/alcance:null;
-  const dates=rows.map(r=>r.date).sort();
-  const first=dates[0]||null;
+  const cpm=m.impressions>0?m.spend/m.impressions*1000:null;
+  const porDia={};
+  for(const r of rows){
+    const d=porDia[r.date]||(porDia[r.date]={spend:0,impressions:0,view3s:0,video75:0,ads:new Set()});
+    d.spend+=r.spend;d.impressions+=r.impressions;d.view3s+=r.view3s;d.video75+=r.video75;
+    if(r.adName)d.ads.add(r.adName);
+  }
+  const dias=Object.keys(porDia).sort();
+  const planDia=d=>{const p=(PLANO_LEMBRETE||[]).find(x=>x.date===d);return p?p.investimento:null;};
+  return {m,alcance,freq,cpm,porDia,dias,planDia,plan:planoAcumAteHoje(PLANO_LEMBRETE),
+          first:dias[0]||null,last:dias[dias.length-1]||null};
+}
+// Lembrete do icon_dez26 = campanha de ALCANCE pra quem já se cadastrou
+// (aba "Base lembrete"). Não tem clique como objetivo — o resumo olha
+// investimento × planejado, impressões, CPM, alcance/frequência e retenção
+// do vídeo. Alcance não vem na exportação: é digitado à mão (campo amarelo).
+function lembreteResumoHtml(){
+  const R=lembreteResumoDados(), m=R.m;
+  const fNum=n=>n.toLocaleString("pt-BR");
+  const diasHtml=R.dias.map(d=>{
+    const x=R.porDia[d], p=R.planDia(d);
+    const cpmD=x.impressions>0?x.spend/x.impressions*1000:null;
+    return stageRow(fDateBR(d),
+      `${fUSD(x.spend)} · ${fNum(x.impressions)} impr. · CPM ${cpmD!=null?fUSD(cpmD):"—"}`,
+      p!=null?`plan.: ${fUSD(p)}`:"sem plano no dia","");
+  }).join("");
   return `
-    <div style="font-size:11px;color:var(--hint);margin-bottom:12px">${metas?"Benchmark definido":"sem meta definida ainda"} · ${first?fDateBR(first):"—"} → ${fDateBR(todayISO())}</div>
+    <div style="font-size:11px;color:var(--hint);margin-bottom:12px">campanha de alcance para cadastrados · ${R.first?fDateBR(R.first):"—"} → ${fDateBR(todayISO())}</div>
     ${stageResumoCard("Total",
-      stageRow("Investido total",fUSD(m.spend),metaInv?`Meta: ${fUSD(metaInv.val)}`:"",metaInv&&m.spend>0?metaEmojiGlobal(m.spend,metaInv.val,metaInv.higher):"")+
-      stageRow("Cliques totais",m.clicks.toLocaleString("pt-BR"),"","")+
-      stageRow("CPC total",m.cpc!=null?fUSD(m.cpc):"—",metas?`Meta: ${fUSD(metas.cpc.val)}`:"sem meta ainda",metas?metaEmojiGlobal(m.cpc,metas.cpc.val,metas.cpc.higher):"")
+      stageRow("Investido total",fUSD(m.spend),R.plan!=null?`planej até hoje: ${fUSD(R.plan)}`:"sem plano p/ este período","")+
+      stageRow("Impressões",fNum(m.impressions),"","")+
+      stageRow("CPM",R.cpm!=null?fUSD(R.cpm):"—","","")+
+      stageManualRow("manual-alcance-lembrete","Alcance",R.alcance,`setManualAlcance('lembrete',this.value)`,"manual 🔧 (vem do gerenciador)","")+
+      stageRow("Frequência",R.freq!=null?R.freq.toFixed(2).replace(".",","):"—",R.alcance?"impressões ÷ alcance":"preencha o alcance","")+
+      stageRow("Views 3s",fNum(m.view3s),"","")+
+      stageRow("Tx 75%",m.tx75!=null?fPct(m.tx75):"—","75% assistido ÷ views 3s","")
     )}
-    ${stageResumoCard("Facebook",
-      stageRow("Investimento",fUSD(m.spend),metaInv?`Meta: ${fUSD(metaInv.val)}`:"",metaInv&&m.spend>0?metaEmojiGlobal(m.spend,metaInv.val,metaInv.higher):"")+
-      stageRow("Link clicks",m.clicks.toLocaleString("pt-BR"),"","")+
-      stageRow("CPC no link",m.cpc!=null?fUSD(m.cpc):"—",metas?`Meta: ${fUSD(metas.cpc.val)}`:"sem meta ainda",metas?metaEmojiGlobal(m.cpc,metas.cpc.val,metas.cpc.higher):"")+
-      stageManualRow("manual-alcance-lembrete","Alcance",alcance,`setManualAlcance('lembrete',this.value)`,"manual 🔧 (API não fornece)","")+
-      stageRow("Frequência",freq!=null?freq.toFixed(2).replace(".",","):"—",metas?`Meta: ${metas.frequencia.val}`:"sem meta ainda",metas?(freq!=null?metaEmojiGlobal(freq,metas.frequencia.val,metas.frequencia.higher):"⚪"):"")
-    )}
-    <div style="font-size:10px;color:var(--hint);max-width:640px">Total e Facebook mostram os mesmos números — esta base só tem uma fonte de tráfego (Meta Ads). ${metas?"Metas fixas de benchmark (não é uma curva dia-a-dia).":"Sem meta definida ainda pra esta etapa."}</div>`;
+    ${R.dias.length?stageResumoCard("Por dia",diasHtml):""}
+    <div style="font-size:10px;color:var(--hint);max-width:640px">CPM = investimento ÷ impressões × 1.000. Valores com imposto (gerenciador ÷ 0,8785). O alcance não vem na exportação da Meta: digite o número do gerenciador para calcular a frequência.</div>`;
 }
 function lembreteResumoText(){
-  const metas=LEMBRETE_METAS;
-  const metaInv=metas&&metas.investimento||null;
-  const bm=(v,m,higher,fmt)=>m!=null?`${metaEmojiGlobal(v,m,higher)} Meta: ${fmt(m)}`:"sem meta ainda";
-  const rows=S.lembreteRows;
-  const m=stageMetrics(rows);
-  const alcance=S.manualAlcance.lembrete;
-  const freq=alcance>0?m.impressions/alcance:null;
-  const plan=planoAcumAteHoje(PLANO_LEMBRETE);
-  const planTxt=plan!=null?`(planej até hoje: ${fUSD(plan)})`:"(sem plano p/ este período)";
+  const R=lembreteResumoDados(), m=R.m;
+  const fNum=n=>n.toLocaleString("pt-BR");
+  const planTxt=R.plan!=null?`(planej até hoje: ${fUSD(R.plan)})`:"(sem plano p/ este período)";
+  const dias=R.dias.map(d=>{
+    const x=R.porDia[d], p=R.planDia(d);
+    const cpmD=x.impressions>0?x.spend/x.impressions*1000:null;
+    return `${fDateBR(d).slice(0,5)}:\t${fUSD(x.spend)}${p!=null?` (plan.: ${fUSD(p)})`:""}\t${fNum(x.impressions)} impr.\tCPM ${cpmD!=null?fUSD(cpmD):"—"}`;
+  }).join("\n");
   return `*icon_dez26 - Resumo Lembrete*
 
-Date\t${fDateBR(todayISO())}
+${R.first?fDateBR(R.first):"—"}\t${fDateBR(todayISO())}
 
 -> Total
-Investido total: ${fUSD(m.spend)}\t${planTxt}${!metaInv?"":"\t"+(m.spend>0?bm(m.spend,metaInv.val,metaInv.higher,fUSD):`⚪ Meta: ${fUSD(metaInv.val)}`)}
-Cliques totais:\t${m.clicks.toLocaleString("pt-BR")}
-CPC:\t${m.cpc!=null?fUSD(m.cpc):"—"}\t${bm(m.cpc,metas&&metas.cpc.val,metas&&metas.cpc.higher,fUSD)}
+Investido total: ${fUSD(m.spend)}\t${planTxt}
+Impressões:\t${fNum(m.impressions)}
+CPM:\t${R.cpm!=null?fUSD(R.cpm):"—"}
+Alcance:\t${R.alcance?fNum(R.alcance):"—"}
+Frequência:\t${R.freq!=null?R.freq.toFixed(2).replace(".",","):"—"}
+Views 3s:\t${fNum(m.view3s)}
+Tx 75%:\t${m.tx75!=null?fPct(m.tx75):"—"}${dias?`
 
----------------------
-
--> Facebook
-Investido total: ${fUSD(m.spend)}\t${planTxt}${!metaInv?"":"\t"+(m.spend>0?bm(m.spend,metaInv.val,metaInv.higher,fUSD):`⚪ Meta: ${fUSD(metaInv.val)}`)}
-Cliques totais:\t${m.clicks.toLocaleString("pt-BR")}
-CPC:\t${m.cpc!=null?fUSD(m.cpc):"—"}\t${bm(m.cpc,metas&&metas.cpc.val,metas&&metas.cpc.higher,fUSD)}
-Alcance:\t${alcance?alcance.toLocaleString("pt-BR"):"—"}
-Frequencia:\t${freq!=null?freq.toFixed(2).replace(".",","):"—"}\t${bm(freq,metas&&metas.frequencia.val,metas&&metas.frequencia.higher,v=>String(v).replace(".",","))}`;
+-> Por dia
+${dias}`:""}`;
 }
 // Cada aula é identificada pelo NOME DA CAMPANHA (via aulaNumberFromCampaign)
 // — não por uma coluna própria, já que a Base Meta - Aulas mistura as 3
